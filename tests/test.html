@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI Moments Tests</title>
+  <style>
+    body { margin: 0; font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #111; color: #e8e8ed; }
+    #shell { display: none; }
+    #results { white-space: pre-wrap; padding: 24px; }
+  </style>
+</head>
+<body>
+  <pre id="results">Running…</pre>
+  <div id="shell">
+    <main id="phone">
+      <div id="app"></div>
+      <div id="toast" role="status"></div>
+      <div id="modal-root"></div>
+    </main>
+  </div>
+  <script src="../js/01-utils.js"></script>
+  <script src="../js/02-data.js"></script>
+  <script src="../js/03-state.js"></script>
+  <script src="../js/04-router.js"></script>
+  <script src="../js/05-ui.js"></script>
+  <script src="../js/06-pages.js"></script>
+  <script src="../js/07-features.js"></script>
+  <script src="../js/08-app.js"></script>
+  <script src="./harness.js"></script>
+  <script src="./unit-utils.test.js"></script>
+  <script src="./unit-state.test.js"></script>
+  <script src="./smoke-routes.test.js"></script>
+  <script>
+    Harness.run();
+  </script>
+</body>
+</html>
