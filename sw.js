@@ -1,5 +1,7 @@
 /* Service worker — versioned cache-first for same-origin assets */
-const CACHE_NAME = "ai-moments-v3";
+const CACHE_NAME = "ai-moments-v5";
+const RUNTIME_CACHE = "ai-moments-runtime-v1";
+const RUNTIME_LIMIT = 60;
 const PRECACHE = [
   "./",
   "./index.html",
@@ -22,7 +24,9 @@ self.addEventListener("install", event => {
 
 self.addEventListener("activate", event => {
   event.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))))
+    caches.keys().then(keys => Promise.all(
+      keys.filter(key => ![CACHE_NAME, RUNTIME_CACHE].includes(key)).map(key => caches.delete(key))
+    ))
       .then(() => self.clients.claim())
   );
 });
@@ -32,26 +36,33 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   const sameOrigin = url.origin === self.location.origin;
+  const cacheResponse = async (response, cacheName = CACHE_NAME) => {
+    if (response.ok || response.type === "opaque") {
+      const cache = await caches.open(cacheName);
+      await cache.put(request, response.clone());
+      if (cacheName === RUNTIME_CACHE) {
+        const keys = await cache.keys();
+        await Promise.all(keys.slice(0, Math.max(0, keys.length - RUNTIME_LIMIT)).map(key => cache.delete(key)));
+      }
+    }
+    return response;
+  };
 
   if (sameOrigin) {
     event.respondWith(
       caches.match(request).then(cached => {
         if (cached) return cached;
-        return fetch(request).then(response => {
-          const copy = response.clone();
-          if (response.ok) caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-          return response;
-        }).catch(() => caches.match("./index.html"));
+        return fetch(request)
+          .then(cacheResponse)
+          .catch(() => request.mode === "navigate" ? caches.match("./index.html") : Response.error());
       })
     );
     return;
   }
 
   event.respondWith(
-    fetch(request).then(response => {
-      const copy = response.clone();
-      if (response.ok) caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-      return response;
-    }).catch(() => caches.match(request))
+    fetch(request)
+      .then(response => cacheResponse(response, RUNTIME_CACHE))
+      .catch(() => caches.match(request).then(cached => cached || Response.error()))
   );
 });

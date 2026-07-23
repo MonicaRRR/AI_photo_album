@@ -32,15 +32,17 @@ python -m http.server 8080
 - 状态保存在 `localStorage`（`stateVersion: 3`），含 `theme`、`lastRoute`、处理进度与开始时间、有限字幕撤销历史
 - 主题：跟随系统 / 浅色 / 深色（「我的 → 外观」），同步浏览器 `theme-color`
 - 清理缓存可撤销（Toast「撤销」或「我的 → 撤销清理」）；「重置演示」恢复初始状态
-- 处理中途离开可续跑；Sheet 可下滑关闭；居中确认框不启用下滑
+- 处理中途离开可续跑；Sheet 支持橡皮筋边界、速度接续与可中断弹簧；居中确认框不启用下滑
+- 支持设备时，在主题切换、助手吸附、处理完成等关键提交点提供轻触觉反馈
 - 编辑器时间轴支持拖拽与方向键（←/→/Home/End）重排
 - 768px / 1024px 宽屏布局
+- 首页采用相册式拼贴，工作室和编辑器在桌面端切换为双栏创作布局
 
 ## 测试
 
 双击或通过静态服务器打开 `tests/test.html`。页面会显示通过/失败摘要，覆盖：
 
-- `escapeHtml`、`fmt`、`clamp` / `clock`
+- `escapeHtml`、`fmt`、`clamp` / `clock`、`rubberBand`
 - `normalizeState` 非法枚举与 `lastRoute` / `undoSnapshot`
 - 路由 hash 与首页 `.homebar` 渲染
 
@@ -50,11 +52,13 @@ python -m http.server 8080
 
 1. 用静态服务器打开站点
 2. 浏览器安装到主屏幕 / 安装应用（Chrome：地址栏安装图标）
-3. 离线时仍可打开应用壳（静态资源缓存）
+3. 离线时仍可打开应用壳；已经访问过的外部图片与图标资源也会进入有上限的运行时缓存
 
 ### 缓存更新
 
-更新站点后，修改 `sw.js` 中的 `CACHE_NAME`（例如 `ai-moments-v4`）并重新部署。新版本激活时会删除旧缓存。也可在 DevTools → Application → Service Workers 中注销后刷新。
+更新站点后，修改 `sw.js` 中的 `CACHE_NAME`（例如 `ai-moments-v6`）并重新部署。新版本激活时会删除旧缓存。也可在 DevTools → Application → Service Workers 中注销后刷新。
+
+GitHub Actions 会在 push 和 pull request 时对全部 JavaScript 执行语法检查，并确认关键离线文件存在。
 
 ### 重置方式
 

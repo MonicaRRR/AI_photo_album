@@ -25,6 +25,8 @@ function updateProcessingUI(){
   });
   const progress=$(".processing progress");
   if(progress)progress.value=state.processing;
+  const total=$("[data-processing-total]");
+  if(total)total.textContent=`${Math.round(state.processing*100)}%`;
 }
 function runProcessing(){
   cleanup();
@@ -37,6 +39,7 @@ function runProcessing(){
       clearInterval(timer);
       state.processingStartedAt=null;
       save();
+      haptic([12,40,18]);
       setTimeout(()=>go("editor"),450);
     }
   },180);
@@ -182,6 +185,7 @@ function bindAssistantDrag(){
     const targetTop=clamp(currentTop+projectVelocity(vy)*.15, minY, maxY);
     persistAssistantPos(targetLeft, targetTop, side);
     placeAssistantOrb(el, targetLeft, targetTop, {animate:true, side});
+    haptic(8);
     const clearSnap=()=>el.classList.remove("snapping","dragging");
     el.addEventListener("transitionend", clearSnap, {once:true});
     setTimeout(clearSnap, 500);
@@ -195,17 +199,29 @@ function bindSheetDrag(){
   const sheet=$(".modal:not(.dialog)");
   if(!sheet) return;
   let drag=null;
+  const clearEntrance=event=>{
+    if(event.target!==sheet) return;
+    sheet.style.animation="none";
+    sheet.removeEventListener("animationend",clearEntrance);
+  };
+  sheet.addEventListener("animationend",clearEntrance);
   const setY=y=>{
+    cancelMotion(sheet);
     sheet.style.transition="none";
     sheet.style.transform=`translateY(${y}px)`;
   };
   sheet.addEventListener("pointerdown", e=>{
     if(e.button!==0) return;
     if(e.target.closest("button, a, input, textarea, [data-action], [data-go]")) return;
+    const startOffset=currentTranslateY(sheet);
+    sheet.style.animation="none";
+    sheet.style.transform=`translateY(${startOffset}px)`;
+    cancelMotion(sheet);
     drag={
       pointerId:e.pointerId,
       startY:e.clientY,
-      y:0,
+      startOffset,
+      y:startOffset,
       moved:false,
       history:[{t:performance.now(), y:e.clientY}]
     };
@@ -216,7 +232,10 @@ function bindSheetDrag(){
     const dy=e.clientY-drag.startY;
     if(!drag.moved && Math.abs(dy)>10) drag.moved=true;
     if(!drag.moved) return;
-    drag.y=clamp(dy, 0, sheet.clientHeight+80);
+    const raw=drag.startOffset+dy;
+    if(raw<0) drag.y=-rubberBand(-raw, sheet.clientHeight);
+    else if(raw>sheet.clientHeight) drag.y=sheet.clientHeight+rubberBand(raw-sheet.clientHeight, sheet.clientHeight);
+    else drag.y=raw;
     setY(drag.y);
     drag.history.push({t:performance.now(), y:e.clientY});
     if(drag.history.length>5) drag.history.shift();
@@ -224,7 +243,11 @@ function bindSheetDrag(){
   const endDrag=e=>{
     if(!drag||drag.pointerId!==e.pointerId) return;
     try{ sheet.releasePointerCapture(e.pointerId); }catch{}
-    if(!drag.moved){ drag=null; return; }
+    if(!drag.moved){
+      springTranslateY(sheet,0,{from:drag.startOffset,response:0.3,damping:1});
+      drag=null;
+      return;
+    }
     let vy=0;
     const hist=drag.history;
     if(hist.length>=2){
@@ -232,15 +255,19 @@ function bindSheetDrag(){
       vy=(b.y-a.y)/(dt/1000);
     }
     const projected=drag.y+projectVelocity(vy);
-    const shouldClose=projected>sheet.clientHeight*0.28 || vy>900;
-    sheet.style.transition="transform .42s cubic-bezier(.2,.8,.2,1)";
+    const shouldClose=e.type!=="pointercancel"&&(projected>sheet.clientHeight*0.28 || vy>900);
+    const from=drag.y;
     if(shouldClose){
-      sheet.style.transform=`translateY(${sheet.clientHeight+40}px)`;
-      const finish=()=>closeModal();
-      sheet.addEventListener("transitionend", finish, {once:true});
-      setTimeout(finish, 480);
+      haptic(12);
+      springTranslateY(sheet, sheet.clientHeight+40, {
+        from,
+        velocity:Math.max(0,vy),
+        response:0.3,
+        damping:0.82,
+        onComplete:()=>closeModal()
+      });
     }else{
-      sheet.style.transform="translateY(0)";
+      springTranslateY(sheet, 0, {from,velocity:vy,response:0.34,damping:0.9});
     }
     drag=null;
   };

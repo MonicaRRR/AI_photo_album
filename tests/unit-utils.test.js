@@ -15,4 +15,11 @@ Harness.suite("utils", () => {
     assertEq(clamp(5, 0, 3), 3);
     assertEq(clock(75), "01:15");
   });
+
+  Harness.test("rubberBand progressively resists overshoot", () => {
+    const near = rubberBand(20, 400);
+    const far = rubberBand(200, 400);
+    assert(near > 0 && near < 20);
+    assert(far > near && far < 200);
+  });
 });

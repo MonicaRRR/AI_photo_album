@@ -58,6 +58,8 @@ function modal(html, {dialog=false}={}){
 }
 function closeModal({fromRoute=false}={}){
   const wasOpen=$("#modal-root").children.length>0;
+  const modalEl=$("#modal-root .modal");
+  if(modalEl) cancelMotion(modalEl);
   $("#modal-root").innerHTML="";
   if(wasOpen&&modalTrigger?.isConnected)modalTrigger.focus({preventScroll:true});
   modalTrigger=null;

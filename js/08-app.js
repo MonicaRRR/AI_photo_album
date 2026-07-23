@@ -6,6 +6,7 @@ function render(){
     const routeChanged=name!==renderedRoute;
     $("#app").innerHTML=page();
     enhanceInteractive();
+    paintRanges($("#app"));
     $("#app").classList.remove("route-enter");
     if(routeChanged)requestAnimationFrame(()=>{
       $("#app").classList.add("route-enter");
@@ -102,7 +103,7 @@ function runAction(a, target, v, id){
       go("home");
       toast("演示已重置");
     },
-    "theme":()=>{update({theme:v},false);applyTheme();render()},
+    "theme":()=>{update({theme:v},false);applyTheme();haptic(8);render()},
     "begin-processing":()=>{state.videoLengthPref=Number($("#length-range")?.value||state.videoLengthPref);startProcessing()},
     "background-task":()=>{save();go("profile")},
     "cancel-processing":()=>modal(`<h2>取消当前任务？</h2><p class="muted">已完成的分析进度将不会保留。取消后将返回创作设置。</p><div class="actions">${btn("继续生成","close-modal","outline")}${btn("确认取消","confirm-cancel","primary")}</div>`,{dialog:true}),
@@ -247,8 +248,14 @@ document.addEventListener("submit",e=>{
   save();render();
 });
 document.addEventListener("input",e=>{
+  if(e.target.type==="range") paintRange(e.target);
   if(e.target.id==="length-range")$("#length-label").textContent=`${e.target.value}秒`;
-  if(e.target.id==="preference-length"){state.videoLengthPref=Number(e.target.value);saveSoon()}
+  if(e.target.id==="preference-length"){
+    state.videoLengthPref=Number(e.target.value);
+    const label=$("#preference-length-label");
+    if(label) label.textContent=`${e.target.value}秒`;
+    saveSoon();
+  }
   if(e.target.id==="reminder-time"){state.reminderTime=e.target.value;saveSoon()}
 });
 let dragged;
