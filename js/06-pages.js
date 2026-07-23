@@ -25,29 +25,75 @@ settings(){
 },
 processing(){
   const steps=["整理素材","识别人和地点场景","筛选高光","编排故事","生成预览"];
+  const complete=state.processing>=1;
   const scaled=Math.min(state.processing,.9999)*steps.length;
   const current=Math.floor(scaled);
-  return `<div class="screen processing"><div class="processing-intro"><div class="orb">${icon("auto_awesome")}</div><span class="eyebrow">AI MOMENTS</span><h1>正在整理这段回忆</h1><p class="small muted">识别人物、场景与情绪，把零散素材编排成完整故事。</p></div><div class="grow"></div>${card(`<div class="row between processing-title"><h2>分析进度</h2><b data-processing-total>${Math.round(state.processing*100)}%</b></div>${steps.map((s,i)=>`<div class="step ${i<current?"completed":i===current?"current":""}" data-processing-step="${i}">${icon(i<current?"check_circle":i===current?"radar":"circle")}<span>${s}</span><span class="percent">${i<current?"100%":i===current?`${Math.floor((scaled-current)*100)}%`:""}</span></div>`).join("")}<progress max="1" value="${state.processing}" aria-label="AI 分析总进度"></progress>`,"full processing-panel")} ${btn("后台运行","background-task","outline full")}${btn("取消任务","cancel-processing","ghost")}</div>`;
+  const quipPool=processingQuips[current]||processingQuips[0];
+  const initialQuip=complete?"大功告成，最后一帧也已经找到最佳角度。":quipPool[Math.abs(Math.floor((Date.now()/1000)+current))%quipPool.length];
+  return `<div class="screen processing"><div class="processing-intro"><div class="orb">${icon("auto_awesome")}</div><span class="eyebrow">AI MOMENTS</span><h1>正在整理这段回忆</h1><p class="small muted processing-quip" data-processing-quip>${escapeHtml(initialQuip)}</p><span class="visually-hidden" role="status" aria-live="polite" data-processing-status></span></div><div class="grow"></div>${card(`<div class="row between processing-title"><h2>分析进度</h2><b data-processing-total>${Math.round(state.processing*100)}%</b></div>${steps.map((s,i)=>`<div class="step ${complete||i<current?"completed":i===current?"current":""}" data-processing-step="${i}">${icon(complete||i<current?"check_circle":i===current?"radar":"circle")}<span>${s}</span><span class="percent">${complete||i<current?"100%":i===current?`${Math.floor((scaled-current)*100)}%`:""}</span></div>`).join("")}<progress max="1" value="${state.processing}" aria-label="AI 分析总进度"></progress><div class="processing-wait-note">${icon("sentiment_satisfied")}<span data-wait-quip>${escapeHtml(processingWaitQuips[0])}</span></div>`,"full processing-panel")} ${btn("后台运行","background-task","outline full")}${btn("取消任务","cancel-processing","ghost")}</div>`;
 },
 editor(){
   const labels=["开场","探索","高潮","收尾"];
-  return `<div class="screen white editor-screen">${topbar("AI 视频剪辑","picker")}<div class="scroll grow">${cover(1,"preview editor-preview",`<button class="play" aria-label="播放" aria-pressed="false" data-action="toggle-play">${icon("play_arrow")}</button><span class="duration">${clock(Math.floor(state.videoLengthPref*.34))} / ${state.videoLengthPref}s</span>`)}
-    <div class="content editor-workspace"><div class="row between version-link" data-go="versions"><span><small>当前版本</small><b>V${state.editorVersion} · ${["原始想法","动感","电影感"][state.editorVersion-1]}</b></span>${icon("history")}</div><div class="filters editor-versions">${[3,2,1].map((v,i)=>pill(`V${v} - ${["电影感","动感","原始想法"][i]}`,state.editorVersion===v,"version",v)).join("")}</div>
-    ${card(`<div class="row between"><div><b>故事时间轴</b><div class="tiny muted">拖动或使用方向键调整叙事顺序</div></div><span class="timeline-count">${state.timelineOrder.length} 段</span></div><div class="timeline" role="listbox" aria-label="时间轴片段">${state.timelineOrder.map((id,i)=>`<div class="clip" tabindex="0" role="option" aria-selected="false" draggable="true" data-clip="${id}"><img src="${image(id)}" alt="" onerror="this.style.opacity=0"><span class="select-num" style="left:5px;right:auto;background:#fff;color:#222">${i+1}</span><span class="duration">${labels[i]}</span></div>`).join("")}</div><input type="range" min="0" max="100" value="34" aria-label="预览播放位置">`,"editor-timeline-panel")}
-    ${btn("下一步 →","editor-next","primary full")}</div></div>${editorBar("editor")}</div>`;
+  const versionNames=["原始想法","动感","电影感"];
+  return editorShell({
+    backTo:"picker",
+    tool:"editor",
+    previewId:1,
+    previewExtra:`<button class="play" aria-label="播放" aria-pressed="false" data-action="toggle-play">${icon("play_arrow")}</button><span class="duration">${clock(Math.floor(state.videoLengthPref*.34))} / ${state.videoLengthPref}s</span>`,
+    panel:`<div class="row between version-link" data-go="versions"><span><small>当前版本</small><b>V${state.editorVersion} · ${versionNames[state.editorVersion-1]}</b></span>${icon("history")}</div>
+      <div class="filters editor-versions">${[3,2,1].map((v,i)=>pill(`V${v} - ${["电影感","动感","原始想法"][i]}`,state.editorVersion===v,"version",v)).join("")}</div>
+      ${card(`<div class="row between"><div><b>故事时间轴</b><div class="tiny muted">拖动或使用方向键调整叙事顺序</div></div><span class="timeline-count">${state.timelineOrder.length} 段</span></div><div class="timeline" role="listbox" aria-label="时间轴片段">${state.timelineOrder.map((id,i)=>`<div class="clip" tabindex="0" role="option" aria-selected="false" draggable="true" data-clip="${id}"><img src="${image(id)}" alt="" onerror="this.style.opacity=0"><span class="select-num" style="left:5px;right:auto;background:#fff;color:#222">${i+1}</span><span class="duration">${labels[i]}</span></div>`).join("")}</div><input type="range" min="0" max="100" value="34" aria-label="预览播放位置">`,"editor-panel")}`,
+    footer:btn("下一步 →","editor-next","primary full")
+  });
 },
 music(){
   const bars=Array.from({length:28},(_,i)=>`<i style="height:${12+(i*17%58)}px;${i===11?"background:var(--violet)":""}"></i>`).join("");
-  return `<div class="screen">${topbar("AI 视频剪辑","editor")}<div class="scroll grow">${cover(4,"preview",`<button class="play" aria-label="播放" aria-pressed="false" data-action="toggle-play">${icon("play_arrow")}</button>`)}<div class="content">
-    ${card(`<div class="row gap">${icon("music_note")}<div class="grow"><b>${escapeHtml(state.chosenMusic)}</b><div class="tiny muted">AI 自动卡点 · 02:38</div></div><button class="btn ghost" data-action="music-sheet">换曲</button></div><div class="wave">${bars}</div>${btn(`${icon("auto_awesome")} 重新卡点`,"rebeat","violet full")}`)}
-    ${card(`<b>音频混音</b><p class="small row between"><span>${icon("graphic_eq")} 视频原声</span><span>20%</span></p><input type="range" value="20"><p class="small row between"><span>${icon("music_note")} 背景音乐</span><span>100%</span></p><input type="range" value="100">`)}
-  </div></div>${editorBar("music")}</div>`;
+  return editorShell({
+    tool:"music",
+    previewId:4,
+    previewExtra:`<button class="play" aria-label="播放" aria-pressed="false" data-action="toggle-play">${icon("play_arrow")}</button><span class="duration">${clock(state.videoLengthPref)}</span>`,
+    panel:`${card(`<div class="row gap"><span class="tool-mark violet">${icon("music_note")}</span><div class="grow"><b>${escapeHtml(state.chosenMusic)}</b><div class="tiny muted">AI 自动卡点 · 02:38</div></div><button class="btn ghost" data-action="music-sheet">换曲</button></div><div class="wave">${bars}</div>${btn(`${icon("auto_awesome")} 重新卡点`,"rebeat","violet full")}`,"editor-panel")}
+      ${card(`<b>音频混音</b><p class="small row between"><span>${icon("graphic_eq")} 视频原声</span><span>20%</span></p><input type="range" value="20" min="0" max="100" aria-label="视频原声"><p class="small row between"><span>${icon("music_note")} 背景音乐</span><span>100%</span></p><input type="range" value="100" min="0" max="100" aria-label="背景音乐">`,"editor-panel")}`
+  });
 },
 captions(){
-  return `<div class="screen white">${topbar("AI 视频剪辑","editor")}<div class="scroll grow">${cover(6,"preview",`<div class="duration" style="left:12px;right:12px;text-align:center">${escapeHtml(state.captions[0].text)}</div>`)}<div class="content">
-    <div class="chips">${["智能断句","去除语气词","翻译","样式"].map(x=>`<button class="chip" data-action="caption-tool">${x}</button>`).join("")}</div>
-    ${card(`<div class="row between"><b>交互式文稿</b><span><button class="icon-btn compact" aria-label="撤销字幕修改" data-action="caption-undo">${icon("undo")}</button><button class="icon-btn compact" aria-label="重做字幕修改" data-action="caption-redo">${icon("redo")}</button></span></div>${state.captions.map((c,i)=>`<div class="caption-line"><span class="muted">${escapeHtml(c.time)}</span><div data-action="edit-caption" data-index="${i}">${escapeHtml(c.text)}</div></div>`).join("")}`)}
-  </div></div>${editorBar("captions")}</div>`;
+  return editorShell({
+    tool:"captions",
+    previewId:6,
+    previewExtra:`<div class="caption-overlay">${escapeHtml(state.captions[0].text)}</div>`,
+    panel:`<div class="chips">${["智能断句","去除语气词","翻译","样式"].map(x=>`<button class="chip" data-action="caption-tool">${x}</button>`).join("")}</div>
+      ${card(`<div class="row between"><div><b>交互式文稿</b><div class="tiny muted">点按字幕即可修改</div></div><span><button class="icon-btn compact" aria-label="撤销字幕修改" data-action="caption-undo">${icon("undo")}</button><button class="icon-btn compact" aria-label="重做字幕修改" data-action="caption-redo">${icon("redo")}</button></span></div>${state.captions.map((c,i)=>`<div class="caption-line"><span class="muted">${escapeHtml(c.time)}</span><div data-action="edit-caption" data-index="${i}">${escapeHtml(c.text)}</div></div>`).join("")}`,"editor-panel")}`
+  });
+},
+aiChat(){
+  return editorShell({
+    tool:"aiChat",
+    previewId:1,
+    previewExtra:`<button class="play" aria-label="播放" aria-pressed="false" data-action="toggle-play">${icon("play_arrow")}</button>`,
+    panel:`${card(`<div class="row between"><div><b>AI 对话修改</b><div class="tiny muted">用自然语言调整节奏、情绪与镜头</div></div><span class="insight-icon">${icon("auto_awesome")}</span></div><div class="chat editor-chat">${state.chatMessages.map(m=>`<div class="bubble ${m.me?"me":""}">${escapeHtml(m.text)}</div>`).join("")}</div>`,"editor-panel")}`,
+    below:`<form class="chat-input editor-chat-input" data-action="chat-send"><label class="visually-hidden" for="chat-prompt">输入视频调整要求</label><input id="chat-prompt" placeholder="例如：让结尾更温暖"><button class="icon-btn" type="submit" aria-label="发送">${icon("arrow_upward")}</button></form>`
+  });
+},
+versions(){
+  return editorShell({
+    tool:"editor",
+    previewId:state.editorVersion,
+    previewExtra:`<button class="play" aria-label="播放" aria-pressed="false" data-action="toggle-play">${icon("play_arrow")}</button><span class="duration">V${state.editorVersion}</span>`,
+    panel:`${card(`<div class="row between"><div><b>版本管理</b><div class="tiny muted">恢复到任一 AI 生成方案</div></div><span class="timeline-count">3 个版本</span></div>
+      ${[3,2,1].map((v,i)=>`<div class="task version-task ${v===state.editorVersion?"active":""}" data-action="choose-version" data-value="${v}"><img src="${image(i+1)}" alt="" onerror="this.style.opacity=0"><div><b>V${v} · ${["电影感","动感","原始想法"][i]}</b><div class="tiny ${v===state.editorVersion?"":"muted"}">${v===state.editorVersion?"当前版本":"点击恢复此版本"}</div></div>${icon("restore")}</div>`).join("")}`,"editor-panel")}`
+  });
+},
+cover(){
+  return editorShell({
+    backTo:"liveDetail",
+    showBar:false,
+    previewId:state.coverFrame,
+    previewExtra:`<button class="play" aria-label="播放" aria-pressed="false" data-action="toggle-play">${icon("play_circle")}</button>`,
+    panel:`${card(`<div class="row between"><div><b>封面帧</b><div class="tiny muted">选择最能代表这段回忆的画面</div></div></div><div class="cover-frames">${media.slice(0,6).map(m=>`<button class="cover-frame ${state.coverFrame===m.id?"active":""}" aria-label="选择第 ${m.id} 帧" aria-pressed="${state.coverFrame===m.id}" data-action="cover-frame" data-value="${m.id}"><img src="${image(m.id)}" alt="" width="90" height="50" onerror="this.style.opacity=0"></button>`).join("")}</div>`,"editor-panel")}
+      ${card(`<b>画面调整</b><p class="small">亮度</p><input type="range" value="40" min="0" max="100" aria-label="亮度"><p class="small">色温</p><input type="range" value="55" min="0" max="100" aria-label="色温">`,"editor-panel")}
+      ${card(`<b>播放速度</b><div class="filters" style="padding-left:0">${["1x","0.5x","0.25x"].map(x=>pill(x,state.coverSpeed===x,"cover-speed",x)).join("")}</div>`,"editor-panel")}`,
+    below:`<div class="sticky-action editor-sticky">${btn("保存","save-cover","primary full")}</div>`
+  });
 },
 result(){
   return `<div class="screen result-screen">${topbar("AI 视频剪辑","editor")}<div class="scroll grow content"><div class="result-kicker"><span class="success-mark">${icon("check")}</span><div><span class="eyebrow">创作完成</span><h1>这段回忆已经准备好了</h1></div></div>${card(`${cover(2,"result-cover",`<button class="play" aria-label="播放" aria-pressed="false" data-action="toggle-play">${icon("play_circle")}</button><span class="duration">${clock(state.videoLengthPref)}</span>`)}<h2>周末旅行高光</h2><div class="filters result-tags">${[fmt(state.videoLengthPref),state.stylePref,`${state.selected.length} 素材`].map(x=>`<span class="pill">${escapeHtml(x)}</span>`).join("")}</div>`,"result-feature")}
@@ -58,12 +104,6 @@ export(){
   return `<div class="screen export-screen">${topbar("导出成功","result",`<button class="icon-btn" aria-label="更多操作" data-action="export-menu">${icon("more_vert")}</button>`)}<div class="scroll grow content center"><div class="export-mark">${icon("check")}</div><h1 class="title">已保存你的高光</h1><p class="small muted">作品已导出为高清短片，可以随时分享。</p>
     ${card(`${cover(1,"export-cover",``)}<div class="file-row"><div class="file-icon">${icon("movie")}</div><div><b>周末旅行高光_${state.videoLengthPref}s.mp4</b><div class="tiny muted">1080P · ${clock(state.videoLengthPref)} · 124 MB</div></div>${icon("check_circle")}</div>`,"export-file")}
     ${btn(`${icon("download")} 保存到相册`,"download-demo","primary full")} ${btn("完成","done-export","ghost full")}<p class="tiny muted demo-note">演示模式 · AI 分析与导出为模拟效果</p></div></div>`;
-},
-aiChat(){
-  return `<div class="screen">${topbar("AI 对话修改","editor")}<div class="scroll grow content">${cover(1,"",``)}<div class="chat" style="margin-top:12px">${state.chatMessages.map(m=>`<div class="bubble ${m.me?"me":""}">${escapeHtml(m.text)}</div>`).join("")}</div></div><form class="chat-input" data-action="chat-send"><label class="visually-hidden" for="chat-prompt">输入视频调整要求</label><input id="chat-prompt" placeholder="例如：让结尾更温暖"><button class="icon-btn" type="submit" aria-label="发送">${icon("arrow_upward")}</button></form>${editorBar("aiChat")}</div>`;
-},
-versions(){
-  return `<div class="screen">${topbar("版本管理","editor")}<div class="content">${[3,2,1].map((v,i)=>card(`<div class="task" data-action="choose-version" data-value="${v}"><img src="${image(i+1)}" alt="" onerror="this.style.opacity=0"><div><b>V${v} · ${["电影感","动感","原始想法"][i]}</b><div class="tiny ${v===state.editorVersion?"":"muted"}">${v===state.editorVersion?"当前版本":"点击恢复此版本"}</div></div>${icon("restore")}</div>`)).join("")}</div></div>`;
 },
 preferences(){
   const choice=(title,values,key)=>`<h3>${title}</h3><div class="choice-grid">${values.map(x=>`<button class="choice ${state[key]===x?"active":""}" data-action="preference" data-key="${key}" data-value="${x}">${x}</button>`).join("")}</div>`;
@@ -119,9 +159,6 @@ live(){
 },
 liveDetail(){
   return `<div class="screen white">${topbar("动态照片","live")}${cover(1,"grow",`<button class="play" aria-label="播放" aria-pressed="false" data-action="toggle-play">${icon("play_arrow")}</button><span style="position:absolute;right:14px;top:14px;color:#fff">${icon("motion_photos_on")}</span>`)}<div class="content"><h1 class="title">山顶日落</h1><p class="small muted">动态照片 · 3 秒 · AI 精选</p><div class="actions">${btn("分享","share","outline")}<button class="btn primary" data-go="cover">编辑封面</button></div></div></div>`;
-},
-cover(){
-  return `<div class="screen">${topbar("AI 视频剪辑","liveDetail")}${cover(state.coverFrame,"content",`<button class="play" aria-label="播放" aria-pressed="false" data-action="toggle-play">${icon("play_circle")}</button>`)}<div class="content"><div class="cover-frames">${media.slice(0,6).map(m=>`<button class="cover-frame ${state.coverFrame===m.id?"active":""}" aria-label="选择第 ${m.id} 帧" aria-pressed="${state.coverFrame===m.id}" data-action="cover-frame" data-value="${m.id}"><img src="${image(m.id)}" alt="" width="90" height="50" onerror="this.style.opacity=0"></button>`).join("")}</div>${card(`<b>画面调整</b><p class="small">亮度</p><input type="range" value="40"><p class="small">色温</p><input type="range" value="55">`)}${card(`<b>播放速度</b><div class="filters" style="padding-left:0">${["1x","0.5x","0.25x"].map(x=>pill(x,state.coverSpeed===x,"cover-speed",x)).join("")}</div>`)}</div><div class="sticky-action">${btn("保存","save-cover","primary full")}</div></div>`;
 },
 tasks(){
   return `<div class="screen">${topbar("作品中心","profile")}<div class="content"><h1 class="title">作品 / 任务中心</h1></div><div class="tabs" role="tablist" aria-label="作品分类">${["高光时刻","Live 图","草稿"].map(x=>`<button class="tab ${state.taskTab===x?"active":""}" role="tab" aria-selected="${state.taskTab===x}" data-action="task-tab" data-value="${x}">${x}</button>`).join("")}</div><div class="scroll grow content">

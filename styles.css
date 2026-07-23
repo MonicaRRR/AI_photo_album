@@ -916,6 +916,12 @@ progress::-moz-progress-bar { border-radius: 99px; background: var(--blue); }
 .processing-intro .orb { margin: 0 auto 22px; }
 .processing-intro h1 { margin: 7px 0 8px; font-size: clamp(2rem, 7vw, 2.75rem); line-height: 1.02; letter-spacing: -.047em; }
 .processing-intro p { max-width: 34ch; margin: auto; }
+.processing-quip {
+  min-height: 3em;
+  display: grid;
+  place-items: center;
+  text-wrap: balance;
+}
 .eyebrow { color: var(--blue); font-size: .7rem; font-weight: 760; letter-spacing: .14em; text-transform: uppercase; }
 .processing-panel { max-width: 560px; border-radius: 28px; padding: 18px; background: var(--surface-solid); box-shadow: 0 20px 54px rgba(0,0,0,.1); }
 .processing-title { margin-bottom: 8px; }
@@ -923,6 +929,20 @@ progress::-moz-progress-bar { border-radius: 99px; background: var(--blue); }
 .processing-title b { color: var(--blue); font-size: .9rem; }
 .processing-panel .step { position: relative; min-height: 48px; padding-left: 13px; }
 .processing-panel .step.current { box-shadow: 0 1px 0 rgba(255,255,255,.5) inset; }
+.processing-wait-note {
+  min-height: 42px;
+  margin-top: 13px;
+  padding: 9px 11px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--canvas) 72%, transparent);
+  font-size: .75rem;
+  line-height: 1.35;
+}
+.processing-wait-note .material-icons-round { flex: none; color: var(--violet); font-size: 19px; }
 
 .editor-screen { background: radial-gradient(circle at 86% 0%, rgba(88,86,214,.08), transparent 25%), var(--canvas); }
 .editor-preview { height: clamp(280px, 48vh, 520px); border-radius: 24px; box-shadow: 0 24px 55px rgba(0,0,0,.18); }
@@ -933,6 +953,64 @@ progress::-moz-progress-bar { border-radius: 99px; background: var(--blue); }
 .version-link b { color: var(--ink); font-size: .95rem; letter-spacing: -.015em; }
 .editor-versions { padding: 4px 0 10px; }
 .editor-timeline-panel { padding: 18px; border-radius: 24px; background: var(--surface-solid); }
+.editor-panel {
+  margin: 0 0 12px;
+  padding: 18px;
+  border-radius: 24px;
+  border-color: var(--line);
+  background: var(--surface-solid);
+  box-shadow: 0 1px 0 rgba(255,255,255,.4) inset, 0 10px 28px rgba(0,0,0,.035);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.editor-workspace .chips { margin: 0 0 12px; padding-bottom: 2px; }
+.caption-overlay {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 22px;
+  z-index: 2;
+  padding: 12px 14px;
+  border-radius: 16px;
+  color: #fff;
+  background: rgba(0,0,0,.42);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.35;
+  letter-spacing: -.01em;
+  font-weight: 600;
+}
+.editor-chat {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  max-height: none;
+}
+.editor-chat-input {
+  margin: 0 16px 10px;
+  flex: none;
+}
+.editor-sticky {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+}
+.version-task {
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--canvas) 70%, transparent);
+  transition: transform .3s var(--spring), background-color .2s ease, box-shadow .2s ease;
+}
+.version-task.active {
+  background: var(--soft);
+  box-shadow: inset 0 0 0 1px rgba(0,122,255,.16);
+}
+.version-task:first-of-type { margin-top: 14px; }
+.editor-workspace .footer-spacer,
+.editor-workspace > .btn.full { margin-top: 8px; }
 .timeline-count { padding: 6px 9px; border-radius: 99px; color: var(--blue); background: var(--soft); font-size: .7rem; font-weight: 650; }
 .timeline { gap: 10px; padding: 8px 2px 12px; }
 .clip { min-width: 92px; height: 108px; border-radius: 14px; }
@@ -1036,7 +1114,9 @@ progress::-moz-progress-bar { border-radius: 99px; background: var(--blue); }
     margin: 0;
   }
   .editor-workspace { padding: 0 4px 28px; }
-  .editor-timeline-panel { margin-top: 8px; }
+  .editor-timeline-panel,
+  .editor-panel { margin-top: 8px; }
+  .editor-chat-input { max-width: min(420px, 100%); margin-left: auto; margin-right: 20px; }
 
   .result-screen .scroll {
     display: grid;

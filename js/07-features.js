@@ -1,6 +1,42 @@
 /* 07-features — processing, drag gestures, timeline reorder */
+let processingCopyState={step:-1,waitIndex:-1,nextWaitAt:0};
+function setProcessingCopy(el,text){
+  if(!el||el.textContent===text)return;
+  el.textContent=text;
+  if(!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches&&el.animate){
+    el.animate(
+      [{opacity:.25,transform:"translateY(4px)"},{opacity:1,transform:"translateY(0)"}],
+      {duration:280,easing:"cubic-bezier(.2,.8,.2,1)"}
+    );
+  }
+}
+function updateProcessingCopy(current,steps,complete){
+  const now=Date.now();
+  const main=$("[data-processing-quip]");
+  const wait=$("[data-wait-quip]");
+  const status=$("[data-processing-status]");
+  if(complete){
+    setProcessingCopy(main,"大功告成，最后一帧也已经找到最佳角度。");
+    if(status)status.textContent="AI 分析完成";
+    return;
+  }
+  if(processingCopyState.step!==current){
+    processingCopyState.step=current;
+    const pool=processingQuips[current]||processingQuips[0];
+    const index=Math.abs(Math.floor((now/1000)+current))%pool.length;
+    setProcessingCopy(main,pool[index]);
+    const stageName=steps[current]?.querySelector("span:not(.material-icons-round)")?.textContent||"分析素材";
+    if(status)status.textContent=`正在${stageName}`;
+  }
+  if(now>=processingCopyState.nextWaitAt){
+    processingCopyState.waitIndex=(processingCopyState.waitIndex+1)%processingWaitQuips.length;
+    processingCopyState.nextWaitAt=now+2600;
+    setProcessingCopy(wait,processingWaitQuips[processingCopyState.waitIndex]);
+  }
+}
 function startProcessing(){
   cleanup();
+  processingCopyState={step:-1,waitIndex:-1,nextWaitAt:0};
   state.processing=.02;
   state.processingStartedAt=Date.now();
   save();
@@ -27,6 +63,7 @@ function updateProcessingUI(){
   if(progress)progress.value=state.processing;
   const total=$("[data-processing-total]");
   if(total)total.textContent=`${Math.round(state.processing*100)}%`;
+  updateProcessingCopy(current,steps,complete);
 }
 function runProcessing(){
   cleanup();

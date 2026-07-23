@@ -94,6 +94,24 @@ function editorBar(current){
   const tools=[["auto_awesome","特效","aiChat"],["movie","剪辑","editor"],["arrow_forward","导出","export"],["text_fields","文字","captions"],["music_note","音频","music"]];
   return `<nav class="editor-bar" aria-label="编辑工具">${tools.map(([i,l,r],n)=>`<button class="tool ${r===current?"active":""} ${n===2?"export":""}" data-go="${r}" ${r===current?'aria-current="page"':""}><span>${icon(i)}</span>${l}</button>`).join("")}</nav>`;
 }
+function editorShell({
+  backTo="editor",
+  tool="editor",
+  previewId=1,
+  previewExtra="",
+  panel="",
+  footer="",
+  below="",
+  showBar=true
+}={}){
+  return `<div class="screen editor-screen">${topbar("AI 视频剪辑",backTo)}
+    <div class="scroll grow">${cover(previewId,"preview editor-preview",previewExtra)}
+      <div class="content editor-workspace">${panel}${footer}</div>
+    </div>
+    ${below}
+    ${showBar?editorBar(tool):""}
+  </div>`;
+}
 function bottomNav(current="studio"){
   return `<nav class="bottom-nav">
     <button data-go="studio" class="${current==="studio"?"active":""}" ${current==="studio"?'aria-current="page"':""}>${icon("home")}首页</button>
