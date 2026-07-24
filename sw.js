@@ -1,5 +1,5 @@
 /* Service worker — versioned cache-first for same-origin assets */
-const CACHE_NAME = "ai-moments-v19";
+const CACHE_NAME = "ai-moments-v23";
 const RUNTIME_CACHE = "ai-moments-runtime-v1";
 const RUNTIME_LIMIT = 60;
 const PRECACHE = [

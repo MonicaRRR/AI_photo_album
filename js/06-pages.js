@@ -49,7 +49,7 @@ editor(){
 },
 music(){
   const playhead=11;
-  const bars=Array.from({length:28},(_,i)=>`<i class="${i<playhead?"played":i===playhead?"played head":"pending"}" style="height:${12+(i*17%58)}px"></i>`).join("");
+  const bars=Array.from({length:28},(_,i)=>`<i class="${i<playhead?"played":i===playhead?"played head":"pending"}" style="--wave-delay:${i*45}ms;height:${12+(i*17%58)}px"></i>`).join("");
   return editorShell({
     tool:"music",
     previewId:4,
@@ -100,12 +100,12 @@ cover(){
 result(){
   return `<div class="screen result-screen">${topbar("AI 视频剪辑","editor")}<div class="scroll grow content"><div class="result-kicker"><span class="success-mark">${icon("check")}</span><div><span class="eyebrow">创作完成</span><h1>这段回忆已经准备好了</h1></div></div>${card(`${cover(2,"result-cover",`<button class="play" aria-label="播放" aria-pressed="false" data-action="toggle-play">${icon("play_circle")}</button><span class="duration">${clock(state.videoLengthPref)}</span>`)}<h2>周末旅行高光</h2><div class="filters result-tags">${[fmt(state.videoLengthPref),state.stylePref,`${state.selected.length} 素材`].map(x=>`<span class="pill">${escapeHtml(x)}</span>`).join("")}</div>`,"result-feature")}
     ${card(`<div class="row between"><b>AI 剪辑摘要</b><span class="insight-icon">${icon("auto_awesome")}</span></div><p class="small muted">已成功将您的周末旅行高光剪辑为${state.stylePref}短片。节奏采用${state.rhythmPref}风格，配乐情绪为${state.moodPref}。</p>`,"insight-card")}
-  </div><div class="content result-actions">${state.savedToAlbum?"":btn(`${icon("download")} 保存到相册`,"save-result","primary full")}<div class="actions">${btn("继续编辑","continue-edit","outline")}${btn(`${icon("refresh")} 重新生成`,"regenerate","outline")}</div></div></div>`;
+  </div><div class="content result-actions">${state.savedToAlbum?"":btn(`${icon("download")} 保存到相册`,"save-result","primary full save-action")}<div class="actions">${btn("继续编辑","continue-edit","outline")}${btn(`${icon("refresh")} 重新生成`,"regenerate","outline")}</div></div></div>`;
 },
 export(){
   return `<div class="screen export-screen">${topbar("导出成功","result",`<button class="icon-btn" aria-label="更多操作" data-action="export-menu">${icon("more_vert")}</button>`)}<div class="scroll grow content center"><div class="export-mark">${icon("check")}</div><h1 class="title">${state.savedToAlbum?"已保存到相册":"已保存你的高光"}</h1><p class="small muted">作品已导出为高清短片，可以随时分享。</p>
     ${card(`${cover(1,"export-cover",``)}<div class="file-row"><div class="file-icon">${icon("movie")}</div><div><b>周末旅行高光_${state.videoLengthPref}s.mp4</b><div class="tiny muted">1080P · ${clock(state.videoLengthPref)} · 124 MB</div></div>${icon("check_circle")}</div>`,"export-file")}
-    ${state.savedToAlbum?"":btn(`${icon("download")} 保存到相册`,"download-demo","primary full")} ${btn("完成","done-export","ghost full")}<p class="tiny muted demo-note">演示模式 · AI 分析与导出为模拟效果</p></div></div>`;
+    ${state.savedToAlbum?"":btn(`${icon("download")} 保存到相册`,"download-demo","primary full save-action")} ${btn("完成","done-export","ghost full")}<p class="tiny muted demo-note">演示模式 · AI 分析与导出为模拟效果</p></div></div>`;
 },
 preferences(){
   const choice=(title,values,key)=>`<h3>${title}</h3><div class="choice-grid">${values.map(x=>`<button class="choice ${state[key]===x?"active":""}" data-action="preference" data-key="${key}" data-value="${x}">${x}</button>`).join("")}</div>`;

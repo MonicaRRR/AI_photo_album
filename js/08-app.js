@@ -9,9 +9,10 @@ function render(){
     enhanceMedia($("#app"));
     bindScrollEdges($("#app"));
     paintRanges($("#app"));
-    $("#app").classList.remove("route-enter");
+    $("#app").classList.remove("route-enter","route-forward","route-back");
     if(routeChanged)requestAnimationFrame(()=>{
-      $("#app").classList.add("route-enter");
+      $("#app").classList.add("route-enter",routeMotionDirection==="back"?"route-back":"route-forward");
+      routeMotionDirection="forward";
       const heading=$("#app .topbar h1, #app .title, #app .account-name, #app .homebar b");
       if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}
     });
@@ -71,6 +72,19 @@ function finishPress(e,cancel=false){
 }
 document.addEventListener("pointerup",e=>finishPress(e));
 document.addEventListener("pointercancel",e=>finishPress(e,true));
+
+function animateSaved(target,onComplete){
+  if(!target||target.disabled)return;
+  state.savedToAlbum=true;
+  save();
+  haptic([10,35,14]);
+  target.disabled=true;
+  target.classList.add("is-saving");
+  target.setAttribute("aria-label","已保存到相册");
+  target.innerHTML=icon("check");
+  const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  setTimeout(onComplete,reduced?80:620);
+}
 
 function runAction(a, target, v, id){
   const actions={
@@ -138,6 +152,7 @@ function runAction(a, target, v, id){
       target.dataset.playIcon||=i.textContent;
       i.textContent=playing?"pause":target.dataset.playIcon;
       target.classList.toggle("is-playing",playing);
+      $(".wave")?.classList.toggle("is-playing",playing);
       target.setAttribute("aria-label",playing?"暂停":"播放");
       target.setAttribute("aria-pressed",String(playing));
     },
@@ -182,14 +197,14 @@ function runAction(a, target, v, id){
       state.captions[change.index].text=change.after;
       save();render();toast("已重做字幕修改");
     },
-    "save-result":()=>{state.savedToAlbum=true;save();go("export")},
+    "save-result":()=>animateSaved(target,()=>go("export")),
     "continue-edit":()=>go("editor"),
     "regenerate":()=>{state.savedToAlbum=false;save();startProcessing()},
     "export-menu":()=>modal(`<h2>更多操作</h2><div class="list-item" data-go="profile">${icon("video_library")}<span>查看作品</span></div><div class="list-item" data-go="editor">${icon("edit")}<span>继续编辑</span></div>`),
     "download-demo":()=>{
       const blob=new Blob(["AI Moments Studio 演示文件"],{type:"text/plain"}),url=URL.createObjectURL(blob),a=document.createElement("a");
       a.href=url;a.download=`周末旅行高光_${state.videoLengthPref}s-demo.txt`;a.click();URL.revokeObjectURL(url);
-      state.savedToAlbum=true;save();toast("已保存到相册");render();
+      animateSaved(target,()=>{toast("已保存到相册");render()});
     },
     "done-export":()=>go("studio"),
     "choose-version":()=>{state.editorVersion=Number(v);save();go("editor")},
