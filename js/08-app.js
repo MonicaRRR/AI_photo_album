@@ -6,6 +6,8 @@ function render(){
     const routeChanged=name!==renderedRoute;
     $("#app").innerHTML=page();
     enhanceInteractive();
+    enhanceMedia($("#app"));
+    bindScrollEdges($("#app"));
     paintRanges($("#app"));
     $("#app").classList.remove("route-enter");
     if(routeChanged)requestAnimationFrame(()=>{
@@ -28,8 +30,23 @@ function render(){
 let activePress=null;
 const cancelledPresses=new WeakSet();
 function pressTarget(node){ return node.closest("button:not(:disabled), [data-go], [data-action]"); }
+function selectTimelineClip(clip){
+  const timeline=clip?.closest("[role='listbox']");
+  if(!timeline) return;
+  $$("[role='option']",timeline).forEach(option=>{
+    const selected=option===clip;
+    option.setAttribute("aria-selected",String(selected));
+    option.tabIndex=selected?0:-1;
+  });
+}
+document.addEventListener("focusin",e=>{
+  const clip=e.target.closest?.("[data-clip][role='option']");
+  if(clip) selectTimelineClip(clip);
+});
 document.addEventListener("pointerdown",e=>{
   if(e.button!==0)return;
+  const timelineClip=e.target.closest?.("[data-clip][role='option']");
+  if(timelineClip) selectTimelineClip(timelineClip);
   if(e.target.closest(".assistant-handle")) return;
   if(e.target.closest(".modal:not(.dialog)")) return;
   const target=pressTarget(e.target);
@@ -59,7 +76,10 @@ function runAction(a, target, v, id){
   const actions={
     "assistant-toggle":()=>update({assistantExpanded:!state.assistantExpanded}),
     "learn-assistant":()=>{update({assistantExpanded:false,onboardingStep:0},false);go("onboarding")},
-    "home-search":()=>toast("当前演示已展示全部相册素材"),
+    "home-search":()=>{
+      modal(`<h2>搜索相册</h2><label class="search-field" for="home-search-input">${icon("search")}<input id="home-search-input" type="search" aria-label="搜索相册素材" placeholder="搜索旅行、视频或日期" autocomplete="off"></label><div id="home-search-results" class="search-results" role="region" aria-live="polite">${mediaSearchResults()}</div>`);
+      $("#home-search-input")?.focus({preventScroll:true});
+    },
     "home-menu":()=>modal(`<h2>更多操作</h2><div class="list-item" data-go="picker">${icon("add_photo_alternate")}<span>选择素材</span></div><div class="list-item" data-go="preferences">${icon("tune")}<span>创作偏好</span></div>`),
     "start-create":()=>state.permissionGranted?go(state.preferenceDone?"picker":"preferences"):modal(`<h2>让 AI 帮你发现精彩时刻</h2><p class="muted">允许访问你选择的照片和视频，用于识别高光片段并生成作品。</p>${btn("选择照片并继续","grant-permission","primary full")}`),
     "grant-permission":()=>{update({permissionGranted:true},false);closeModal();go(state.preferenceDone?"picker":"preferences")},
@@ -103,11 +123,15 @@ function runAction(a, target, v, id){
       go("home");
       toast("演示已重置");
     },
-    "theme":()=>{update({theme:v},false);applyTheme();haptic(8);render()},
+    "open-theme":()=>{
+      const themes=[["system","跟随系统","devices"],["light","浅色","light_mode"],["dark","深色","dark_mode"]];
+      modal(`<h2>外观</h2>${themes.map(([value,label,glyph])=>`<div class="list-item" data-action="theme" data-value="${value}">${icon(glyph)}<span>${label}</span>${state.theme===value?icon("check"):""}</div>`).join("")}`);
+    },
+    "theme":()=>{update({theme:v},false);applyTheme();haptic(8);closeModal();render()},
     "begin-processing":()=>{state.videoLengthPref=Number($("#length-range")?.value||state.videoLengthPref);startProcessing()},
     "background-task":()=>{save();go("profile")},
-    "cancel-processing":()=>modal(`<h2>取消当前任务？</h2><p class="muted">已完成的分析进度将不会保留。取消后将返回创作设置。</p><div class="actions">${btn("继续生成","close-modal","outline")}${btn("确认取消","confirm-cancel","primary")}</div>`,{dialog:true}),
-    "confirm-cancel":()=>{state.processing=0;state.processingStartedAt=null;save();closeModal();go("settings")},
+    "cancel-processing":()=>modal(`<h2>取消当前任务？</h2><p class="muted">已完成的分析进度将不会保留。取消后将返回相册。</p><div class="actions">${btn("继续生成","close-modal","outline")}${btn("确认取消","confirm-cancel","primary")}</div>`,{dialog:true}),
+    "confirm-cancel":()=>{state.processing=0;state.processingStartedAt=null;save();closeModal();go("home")},
     "toggle-play":()=>{
       const i=target.querySelector(".material-icons-round")||target;
       const playing=!i.textContent.includes("pause");
@@ -158,11 +182,15 @@ function runAction(a, target, v, id){
       state.captions[change.index].text=change.after;
       save();render();toast("已重做字幕修改");
     },
-    "save-result":()=>go("export"),
+    "save-result":()=>{state.savedToAlbum=true;save();go("export")},
     "continue-edit":()=>go("editor"),
-    "regenerate":()=>startProcessing(),
+    "regenerate":()=>{state.savedToAlbum=false;save();startProcessing()},
     "export-menu":()=>modal(`<h2>更多操作</h2><div class="list-item" data-go="profile">${icon("video_library")}<span>查看作品</span></div><div class="list-item" data-go="editor">${icon("edit")}<span>继续编辑</span></div>`),
-    "download-demo":()=>{const blob=new Blob(["AI Moments Studio 演示文件"],{type:"text/plain"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`周末旅行高光_${state.videoLengthPref}s-demo.txt`;a.click();URL.revokeObjectURL(url);toast("演示文件已保存")},
+    "download-demo":()=>{
+      const blob=new Blob(["AI Moments Studio 演示文件"],{type:"text/plain"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+      a.href=url;a.download=`周末旅行高光_${state.videoLengthPref}s-demo.txt`;a.click();URL.revokeObjectURL(url);
+      state.savedToAlbum=true;save();toast("已保存到相册");render();
+    },
     "done-export":()=>go("studio"),
     "choose-version":()=>{state.editorVersion=Number(v);save();go("editor")},
     "preference":()=>update({[target.dataset.key]:v}),
@@ -233,10 +261,8 @@ document.addEventListener("keydown",e=>{
     if(toId===fromId) return;
     if(reorderTimeline(fromId, toId)){
       render();
-      requestAnimationFrame(()=>{
-        const next=$(`.clip[data-clip="${fromId}"]`);
-        next?.focus({preventScroll:true});
-      });
+      const next=$(`.clip[data-clip="${fromId}"]`);
+      if(next){selectTimelineClip(next);next.focus({preventScroll:true})}
     }
   }
 });
@@ -249,6 +275,14 @@ document.addEventListener("submit",e=>{
 });
 document.addEventListener("input",e=>{
   if(e.target.type==="range") paintRange(e.target);
+  if(e.target.id==="home-search-input"){
+    const results=$("#home-search-results");
+    if(results){
+      results.innerHTML=mediaSearchResults(e.target.value);
+      enhanceInteractive(results);
+      enhanceMedia(results);
+    }
+  }
   if(e.target.id==="length-range")$("#length-label").textContent=`${e.target.value}秒`;
   if(e.target.id==="preference-length"){
     state.videoLengthPref=Number(e.target.value);
@@ -256,19 +290,34 @@ document.addEventListener("input",e=>{
     if(label) label.textContent=`${e.target.value}秒`;
     saveSoon();
   }
+  if(e.target.id==="original-volume"){
+    state.originalVolume=Number(e.target.value);
+    const label=$("#original-volume-label");
+    if(label) label.textContent=`${e.target.value}%`;
+    saveSoon();
+  }
+  if(e.target.id==="music-volume"){
+    state.musicVolume=Number(e.target.value);
+    const label=$("#music-volume-label");
+    if(label) label.textContent=`${e.target.value}%`;
+    saveSoon();
+  }
   if(e.target.id==="reminder-time"){state.reminderTime=e.target.value;saveSoon()}
 });
 let dragged;
-document.addEventListener("dragstart",e=>{const c=e.target.closest("[data-clip]");if(c){dragged=Number(c.dataset.clip);c.classList.add("dragging")}});
+document.addEventListener("dragstart",e=>{const c=e.target.closest("[data-clip]");if(c){dragged=Number(c.dataset.clip);selectTimelineClip(c);c.classList.add("dragging")}});
 document.addEventListener("dragover",e=>{if(e.target.closest("[data-clip]"))e.preventDefault()});
 document.addEventListener("drop",e=>{
   const c=e.target.closest("[data-clip]");
   if(!c||!dragged)return;
   e.preventDefault();
   const to=Number(c.dataset.clip);
-  if(to!==dragged) reorderTimeline(dragged, to);
+  const movedId=dragged;
+  if(to!==movedId) reorderTimeline(movedId, to);
   dragged=null;
   render();
+  const next=$("#app .clip[data-clip='"+movedId+"']");
+  if(next){selectTimelineClip(next);next.focus({preventScroll:true})}
 });
 document.addEventListener("dragend",()=>{$(".clip.dragging")?.classList.remove("dragging");dragged=null});
 

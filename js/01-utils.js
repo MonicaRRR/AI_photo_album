@@ -88,3 +88,47 @@ function paintRange(el){
 function paintRanges(root=document){
   $$("input[type=range]", root).forEach(paintRange);
 }
+
+const transparentMediaPixel="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
+function enhanceMedia(root=document){
+  $$("img",root).forEach(img=>{
+    if(img.dataset.mediaEnhanced) return;
+    img.dataset.mediaEnhanced="true";
+    img.classList.add("media-loading");
+    const ready=()=>{
+      img.classList.remove("media-loading");
+      if(!img.dataset.mediaFailed) img.classList.add("media-ready");
+    };
+    const failed=()=>{
+      if(img.dataset.mediaFailed) return;
+      img.dataset.mediaFailed="true";
+      img.style.opacity="";
+      img.classList.remove("media-loading","media-ready");
+      img.classList.add("media-failed");
+      img.src=transparentMediaPixel;
+    };
+    img.addEventListener("load",ready);
+    img.addEventListener("error",failed);
+    if(img.complete) img.naturalWidth>0?ready():failed();
+  });
+}
+
+let releaseScrollEdges=()=>{};
+function bindScrollEdges(root=document){
+  releaseScrollEdges();
+  const bindings=[];
+  $$(".screen",root).forEach(screen=>{
+    const scroller=$(":scope > .scroll",screen);
+    if(!scroller) return;
+    const bar=$(":scope > .topbar, :scope > .homebar",screen);
+    if(bar&&!$(".scroll-edge-indicator",bar)){
+      bar.insertAdjacentHTML("beforeend",'<span class="scroll-edge-indicator" aria-hidden="true"></span>');
+    }
+    const update=()=>screen.classList.toggle("has-scroll-edge",Math.max(scroller.scrollTop,window.scrollY)>2);
+    scroller.addEventListener("scroll",update,{passive:true});
+    window.addEventListener("scroll",update,{passive:true});
+    bindings.push(()=>scroller.removeEventListener("scroll",update),()=>window.removeEventListener("scroll",update));
+    update();
+  });
+  releaseScrollEdges=()=>bindings.splice(0).forEach(remove=>remove());
+}

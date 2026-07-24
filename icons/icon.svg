@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="AI Moments">
   <defs>
     <linearGradient id="g" x1="64" y1="48" x2="448" y2="464" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#AF52DE"/>
-      <stop offset=".45" stop-color="#007AFF"/>
-      <stop offset="1" stop-color="#32ADE6"/>
+      <stop stop-color="#756F9E"/>
+      <stop offset=".45" stop-color="#0066CC"/>
+      <stop offset="1" stop-color="#7796A9"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#g)"/>

@@ -35,8 +35,15 @@ function normalizeState(raw){
   next.widgetPrefs=next.widgetPrefs.filter(value=>["最近灵感","今日高光","处理进度"].includes(value));
   next.creationDirections=next.creationDirections.filter(value=>["旅行 Vlog","日常回忆","电影短片","运动集锦","高光动态照片"].includes(value));
   if(!next.creationDirections.length)next.creationDirections=[...defaults.creationDirections];
+  next.savedToAlbum=Boolean(next.savedToAlbum);
   next.processing=Math.max(0,Math.min(1,Number(next.processing)||0));
   next.videoLengthPref=Math.max(5,Math.min(60,Number(next.videoLengthPref)||defaults.videoLengthPref));
+  const clampVolume=value=>{
+    const n=Number(value);
+    return Number.isFinite(n)?Math.max(0,Math.min(100,Math.round(n))):null;
+  };
+  next.originalVolume=clampVolume(next.originalVolume)??defaults.originalVolume;
+  next.musicVolume=clampVolume(next.musicVolume)??defaults.musicVolume;
   const taskProgress=Number(next.taskProgress);
   next.taskProgress=Number.isFinite(taskProgress)?Math.max(0,Math.min(100,taskProgress)):defaults.taskProgress;
   next.editorVersion=[1,2,3].includes(Number(next.editorVersion))?Number(next.editorVersion):defaults.editorVersion;

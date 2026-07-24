@@ -38,6 +38,7 @@ python -m http.server 8080
 - 768px / 1024px 宽屏布局
 - 首页采用相册式拼贴，工作室和编辑器在桌面端切换为双栏创作布局
 - 编辑器子页（剪辑 / 音频 / 文字 / 特效 / 版本 / 封面）共用同一预览壳与底栏
+- 低饱和宇宙蓝主题与胶囊型操作按钮
 
 ## 测试
 
@@ -57,7 +58,7 @@ python -m http.server 8080
 
 ### 缓存更新
 
-更新站点后，修改 `sw.js` 中的 `CACHE_NAME`（例如 `ai-moments-v6`）并重新部署。新版本激活时会删除旧缓存。也可在 DevTools → Application → Service Workers 中注销后刷新。
+更新站点后，修改 `sw.js` 中的 `CACHE_NAME`（例如 `ai-moments-v16`）并重新部署。新版本激活时会删除旧缓存。也可在 DevTools → Application → Service Workers 中注销后刷新。
 
 GitHub Actions 会在 push 和 pull request 时对全部 JavaScript 执行语法检查，并确认关键离线文件存在。
 

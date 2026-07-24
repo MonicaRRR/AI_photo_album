@@ -54,7 +54,7 @@ function updateProcessingUI(){
     step.classList.toggle("completed",done);
     step.classList.toggle("current",active);
     const statusIcon=$(".material-icons-round",step);
-    if(statusIcon)statusIcon.textContent=done?"check_circle":active?"radar":"circle";
+    if(statusIcon)statusIcon.textContent=done?"check_circle":active?"radar":"radio_button_unchecked";
     const percent=$(".percent",step);
     if(percent)percent.textContent=done?"100%":active?`${Math.floor((scaled-current)*100)}%`:"";
     step.setAttribute("aria-label",`${step.querySelector("span:not(.material-icons-round)")?.textContent||""}${done?"，已完成":active?"，处理中":""}`);
