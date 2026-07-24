@@ -542,7 +542,23 @@ progress::-webkit-progress-value { border-radius: var(--radius-xs); background: 
 }
 .tool { min-height: 48px; position: relative; z-index: 1; border: 0; background: transparent; color: var(--muted); font-size: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transition: transform .3s var(--spring), color .2s; }
 .tool.active { color: var(--blue); font-weight: 650; }
-.tool.next span { width: 43px; height: 43px; margin-top: -18px; border-radius: var(--radius-pill); display: grid; place-items: center; color: #fff; background: var(--blue); box-shadow: 0 8px 18px rgba(0,102,204,.26); }
+.tool.next {
+  width: min(112px, calc(100% - var(--space-3)));
+  min-height: 44px;
+  height: 44px;
+  align-self: center;
+  justify-self: center;
+  flex-direction: row;
+  gap: var(--space-1);
+  border-radius: var(--radius-pill);
+  color: #fff;
+  background: var(--blue);
+  box-shadow: 0 6px 16px rgba(0,102,204,.22);
+  font-size: 12px;
+  font-weight: 650;
+}
+.tool.next span { width: auto; height: auto; margin: 0; display: inline-grid; place-items: center; color: inherit; background: transparent; box-shadow: none; }
+.tool.next:active, .bottom-nav .create:active { transform: scale(.97); }
 .wave { height: 82px; display: flex; align-items: center; gap: 5px; }
 .wave i { flex: 1; border-radius: 4px; background: color-mix(in srgb, var(--muted) 28%, transparent); transition: background .2s ease; }
 .wave i.played { background: var(--blue); }
@@ -586,7 +602,22 @@ progress::-webkit-progress-value { border-radius: var(--radius-xs); background: 
 }
 .bottom-nav button { min-height: 48px; position: relative; z-index: 1; border: 0; background: transparent; color: var(--muted); font-size: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: transform .3s var(--spring), color .2s; }
 .bottom-nav button.active { color: var(--blue); font-weight: 650; }
-.bottom-nav .create span { width: 43px; height: 43px; margin-top: -20px; border-radius: 999px; display: grid; place-items: center; color: #fff; background: var(--blue); box-shadow: 0 8px 18px rgba(0,102,204,.26); }
+.bottom-nav .create {
+  width: min(112px, calc(100% - var(--space-3)));
+  min-height: 44px;
+  height: 44px;
+  align-self: center;
+  justify-self: center;
+  flex-direction: row;
+  gap: var(--space-1);
+  border-radius: var(--radius-pill);
+  color: #fff;
+  background: var(--blue);
+  box-shadow: 0 6px 16px rgba(0,102,204,.22);
+  font-size: 12px;
+  font-weight: 650;
+}
+.bottom-nav .create span { width: auto; height: auto; margin: 0; display: inline-grid; place-items: center; color: inherit; background: transparent; box-shadow: none; }
 .assistant {
   position: absolute;
   top: 52%;
@@ -1079,7 +1110,7 @@ progress::-moz-progress-bar { border-radius: 99px; background: var(--blue); }
 
 .processing { padding-top: clamp(54px, 9vh, 96px); background: radial-gradient(circle at 50% 8%, rgba(119,150,169,.19), transparent 24%), radial-gradient(circle at 25% 22%, rgba(117,111,158,.11), transparent 25%), var(--canvas); }
 .processing-intro { max-width: 420px; text-align: center; }
-.processing-intro .orb { margin: 0 auto 22px; }
+.processing-intro .orb { margin: 0 auto 22px; box-shadow: 0 12px 28px rgba(0,102,204,.16), 0 2px 8px rgba(0,0,0,.06); }
 .processing-intro h1 { margin: 7px 0 8px; font-size: clamp(2rem, 7vw, 2.75rem); line-height: 1.02; letter-spacing: -.047em; }
 .processing-intro p { max-width: 34ch; margin: auto; }
 .processing-quip {
@@ -1197,7 +1228,7 @@ progress::-moz-progress-bar { border-radius: 99px; background: var(--blue); }
 
 .result-screen, .export-screen { background: radial-gradient(circle at 50% 0%, rgba(52,199,89,.09), transparent 24%), var(--canvas); }
 .result-kicker { display: flex; align-items: center; gap: 14px; margin: 20px 0 8px; }
-.result-kicker h1 { max-width: 16ch; margin: 4px 0 0; font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1.03; letter-spacing: -.045em; }
+.result-kicker h1 { margin: 4px 0 0; white-space: nowrap; font-size: clamp(1.25rem, 5.2vw, 2.5rem); line-height: 1.03; letter-spacing: -.045em; }
 .success-mark, .export-mark {
   width: 52px; height: 52px; flex: none; border-radius: 17px; display: grid; place-items: center;
   color: #fff; background: linear-gradient(145deg, #30d158, #1a9f47); box-shadow: 0 13px 28px rgba(48,209,88,.24);

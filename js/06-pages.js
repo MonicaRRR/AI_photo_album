@@ -22,7 +22,6 @@ settings(){
     <p class="small" style="color:var(--blue)">智能处理</p>${card(`<div class="row gap">${icon("auto_awesome")}<div><b>素材分析</b><p class="small muted">创作前会自动分析素材以识别精彩片段，这是生成作品的必要步骤。</p></div></div><hr><div class="row between"><span>${icon("timelapse")} 视频长度偏好</span><b id="length-label" style="color:var(--blue)">${state.videoLengthPref}秒</b></div><input id="length-range" type="range" min="5" max="60" value="${state.videoLengthPref}"><div class="row between tiny muted"><span>5s</span><span>60s</span></div>`)}
     ${card(`<b>隐私授权模式</b><label class="radio"><input type="radio" name="privacy" ${state.cloudAssist?"checked":""} data-action="cloud" data-value="true">允许云端辅助（推荐，效果更佳）</label><label class="radio"><input type="radio" name="privacy" ${!state.cloudAssist?"checked":""} data-action="cloud" data-value="false">仅本地处理（保护绝对隐私）</label>`)}
     <p class="small muted">常规偏好</p>${card(`<b>通知方式</b><div class="filters" style="padding:10px 0 0">${["横幅","震动"].map(x=>pill(x,state.notifyPrefs.includes(x),"toggle-pref","notifyPrefs|"+x)).join("")}</div>`)}${card(`<b>桌面组件偏好</b><div class="filters" style="padding:10px 0 0">${["最近灵感","今日高光","处理进度"].map(x=>pill(x,state.widgetPrefs.includes(x),"toggle-pref","widgetPrefs|"+x)).join("")}</div>`)}
-    <p class="small muted">存储与缓存</p>${card(`<div class="setting-row" data-action="clear-cache">${icon("delete_sweep")}<span>清理缓存</span><small class="muted">${state.cacheSize} ›</small></div>`)}
   </div><div class="sticky-action">${btn("保存并开始创作","begin-processing","primary full")}</div></div>`;
 },
 processing(){
@@ -45,7 +44,7 @@ editor(){
     panel:`<div class="row between version-link" data-go="versions"><span><small>当前版本</small><b>V${state.editorVersion} · ${versionNames[state.editorVersion-1]}</b></span>${icon("history")}</div>
       <div class="filters editor-versions">${[3,2,1].map((v,i)=>pill(`V${v} - ${["电影感","动感","原始想法"][i]}`,state.editorVersion===v,"version",v)).join("")}</div>
       ${card(`<div class="row between"><div><b>故事时间轴</b><div class="tiny muted">拖动或使用方向键调整叙事顺序</div></div><span class="timeline-count">${state.timelineOrder.length} 段</span></div><div class="timeline" role="listbox" aria-label="时间轴片段">${state.timelineOrder.map((id,i)=>`<div class="clip" tabindex="${i===0?0:-1}" role="option" aria-label="第 ${i+1} 段，${labels[i]}" aria-selected="${i===0}" draggable="true" data-clip="${id}"><img src="${image(id)}" alt=""><span class="select-num" style="left:5px;right:auto;background:#fff;color:#222">${i+1}</span><span class="duration">${labels[i]}</span></div>`).join("")}</div><input type="range" min="0" max="100" value="34" aria-label="预览播放位置">`,"editor-panel")}`,
-    footer:btn("下一步 →","editor-next","primary full")
+    footer:""
   });
 },
 music(){
