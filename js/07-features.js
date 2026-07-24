@@ -74,7 +74,20 @@ function updateProcessingUI(){
     step.setAttribute("aria-label",`${step.querySelector("span:not(.material-icons-round)")?.textContent||""}${done?"，已完成":active?"，处理中":""}`);
   });
   const progress=$(".processing progress");
+  let progressWrap=progress?.closest(".processing-progress-wrap");
+  if(progress&&!progressWrap){
+    progressWrap=document.createElement("div");
+    progressWrap.className="processing-progress-wrap";
+    progress.before(progressWrap);
+    progressWrap.append(progress);
+    const check=document.createElement("span");
+    check.className="processing-progress-check";
+    check.setAttribute("aria-hidden","true");
+    check.innerHTML=icon("check");
+    progressWrap.append(check);
+  }
   if(progress)progress.value=state.processing;
+  progressWrap?.classList.toggle("complete",complete);
   const total=$("[data-processing-total]");
   if(total)total.textContent=`${Math.round(state.processing*100)}%`;
   updateProcessingCopy(current,steps,complete);
@@ -91,7 +104,7 @@ function runProcessing(){
       state.processingStartedAt=null;
       save();
       haptic([12,40,18]);
-      setTimeout(()=>go("editor"),450);
+      setTimeout(()=>go("editor"),motionReduced()?120:780);
     }
   },180);
   cleanup=()=>clearInterval(timer);

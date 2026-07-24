@@ -8,7 +8,7 @@ function card(body, cls=""){ return `<section class="card ${cls}">${body}</secti
 function emptyState(glyph,title,description,action=""){
   return `<div class="empty-state"><span class="empty-state-icon">${icon(glyph)}</span><b>${escapeHtml(title)}</b><p class="small muted">${escapeHtml(description)}</p>${action}</div>`;
 }
-function cover(id, cls="", content=""){ return `<div class="cover ${cls}"><img src="${image(id)}" alt="旅行素材" width="900" height="700" loading="lazy">${content}</div>`; }
+function cover(id, cls="", content=""){ return `<div class="cover ${cls}" data-media-id="${id}"><img src="${image(id)}" alt="旅行素材" width="900" height="700" loading="lazy">${content}</div>`; }
 function mediaSearchResults(query=""){
   const term=String(query).trim().toLowerCase();
   const matches=media.filter(item=>{
@@ -38,6 +38,14 @@ function applyTheme(){
   else if(theme==="system"&&window.matchMedia?.("(prefers-color-scheme: dark)").matches) color="#000000";
   else if(theme==="light") color="#f2f2f7";
   if(meta) meta.content=color;
+}
+function applyThemeTransition(onApplied){
+  const apply=()=>{applyTheme();onApplied?.()};
+  if(!document.startViewTransition||motionReduced()){
+    apply();
+    return;
+  }
+  document.startViewTransition(apply);
 }
 function toast(message, actionBtn=null){
   const el=$("#toast");

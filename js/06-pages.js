@@ -49,12 +49,13 @@ editor(){
 },
 music(){
   const playhead=11;
+  const mixScale=(.25+state.musicVolume*.0075).toFixed(3);
   const bars=Array.from({length:28},(_,i)=>`<i class="${i<playhead?"played":i===playhead?"played head":"pending"}" style="--wave-delay:${i*45}ms;height:${12+(i*17%58)}px"></i>`).join("");
   return editorShell({
     tool:"music",
     previewId:4,
     previewExtra:`<button class="play" aria-label="播放" aria-pressed="false" data-action="toggle-play">${icon("play_arrow")}</button><span class="duration">${clock(state.videoLengthPref)}</span>`,
-    panel:`${card(`<div class="row gap"><span class="tool-mark">${icon("music_note")}</span><div class="grow"><b>${escapeHtml(state.chosenMusic)}</b><div class="tiny muted">AI 自动卡点 · 02:38</div></div><button class="btn ghost" data-action="music-sheet">换曲</button></div><div class="wave" aria-hidden="true">${bars}</div>${btn(`${icon("auto_awesome")} 重新卡点`,"rebeat","primary full")}`,"editor-panel")}
+    panel:`${card(`<div class="row gap"><span class="tool-mark">${icon("music_note")}</span><div class="grow"><b>${escapeHtml(state.chosenMusic)}</b><div class="tiny muted">AI 自动卡点 · 02:38</div></div><button class="btn ghost" data-action="music-sheet">换曲</button></div><div class="wave" aria-hidden="true" style="--mix-scale:${mixScale}">${bars}</div>${btn(`${icon("auto_awesome")} 重新卡点`,"rebeat","primary full")}`,"editor-panel")}
       ${card(`<b>音频混音</b><p class="small row between"><span>${icon("graphic_eq")} 视频原声</span><span id="original-volume-label">${state.originalVolume}%</span></p><input id="original-volume" type="range" value="${state.originalVolume}" min="0" max="100" aria-label="视频原声"><p class="small row between"><span>${icon("music_note")} 背景音乐</span><span id="music-volume-label">${state.musicVolume}%</span></p><input id="music-volume" type="range" value="${state.musicVolume}" min="0" max="100" aria-label="背景音乐">`,"editor-panel")}`
   });
 },
@@ -72,7 +73,7 @@ aiChat(){
     tool:"aiChat",
     previewId:1,
     previewExtra:`<button class="play" aria-label="播放" aria-pressed="false" data-action="toggle-play">${icon("play_arrow")}</button>`,
-    panel:`${card(`<div class="row between"><div><b>AI 对话修改</b><div class="tiny muted">用自然语言调整节奏、情绪与镜头</div></div><span class="insight-icon">${icon("auto_awesome")}</span></div><div class="chat editor-chat">${state.chatMessages.map(m=>`<div class="bubble ${m.me?"me":""}">${escapeHtml(m.text)}</div>`).join("")}</div>`,"editor-panel")}`,
+    panel:`${card(`<div class="row between"><div><b>AI 对话修改</b><div class="tiny muted">用自然语言调整节奏、情绪与镜头</div></div><span class="insight-icon">${icon("auto_awesome")}</span></div><div class="chat editor-chat">${state.chatMessages.map(m=>m.me?`<div class="bubble me">${escapeHtml(m.text)}</div>`:`<div class="chat-ai-message"><span class="chat-ai-logo">${icon("auto_awesome")}</span><div class="bubble">${escapeHtml(m.text)}</div></div>`).join("")}</div>`,"editor-panel")}`,
     below:`<form class="chat-input editor-chat-input" data-action="chat-send"><label class="visually-hidden" for="chat-prompt">输入视频调整要求</label><input id="chat-prompt" placeholder="例如：让结尾更温暖"><button class="icon-btn" type="submit" aria-label="发送">${icon("arrow_upward")}</button></form>`
   });
 },

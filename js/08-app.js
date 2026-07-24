@@ -5,17 +5,23 @@ function render(){
     const name=route(), page=pages[name]||pages.home;
     const routeChanged=name!==renderedRoute;
     $("#app").innerHTML=page();
+    applySharedTransitionTarget();
     enhanceInteractive();
     enhanceMedia($("#app"));
     bindScrollEdges($("#app"));
     paintRanges($("#app"));
     $("#app").classList.remove("route-enter","route-forward","route-back");
-    if(routeChanged)requestAnimationFrame(()=>{
-      $("#app").classList.add("route-enter",routeMotionDirection==="back"?"route-back":"route-forward");
-      routeMotionDirection="forward";
-      const heading=$("#app .topbar h1, #app .title, #app .account-name, #app .homebar b");
-      if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}
-    });
+    if(routeChanged){
+      if(!routeViewTransitionActive)requestAnimationFrame(()=>{
+        $("#app").classList.add("route-enter",routeMotionDirection==="back"?"route-back":"route-forward");
+        routeMotionDirection="forward";
+      });
+      else routeMotionDirection="forward";
+      requestAnimationFrame(()=>{
+        const heading=$("#app .topbar h1, #app .title, #app .account-name, #app .homebar b");
+        if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}
+      });
+    }
     renderedRoute=name;
     if(routeChanged && $("#modal-root").children.length) closeModal({fromRoute:true});
     if(name==="processing"&&state.processing>0&&state.processing<1) runProcessing();
@@ -88,7 +94,13 @@ function animateSaved(target,onComplete){
 
 function runAction(a, target, v, id){
   const actions={
-    "assistant-toggle":()=>update({assistantExpanded:!state.assistantExpanded}),
+    "assistant-toggle":()=>{
+      const card=target.closest("[data-assistant]")?.querySelector(".assistant-card")||$(".assistant-card");
+      if(state.assistantExpanded&&card){
+        card.classList.add("is-closing");
+        setTimeout(()=>update({assistantExpanded:false}),motionReduced()?20:260);
+      }else update({assistantExpanded:true});
+    },
     "learn-assistant":()=>{update({assistantExpanded:false,onboardingStep:0},false);go("onboarding")},
     "home-search":()=>{
       modal(`<h2>搜索相册</h2><label class="search-field" for="home-search-input">${icon("search")}<input id="home-search-input" type="search" aria-label="搜索相册素材" placeholder="搜索旅行、视频或日期" autocomplete="off"></label><div id="home-search-results" class="search-results" role="region" aria-live="polite">${mediaSearchResults()}</div>`);
@@ -98,7 +110,12 @@ function runAction(a, target, v, id){
     "start-create":()=>state.permissionGranted?go(state.preferenceDone?"picker":"preferences"):modal(`<h2>让 AI 帮你发现精彩时刻</h2><p class="muted">允许访问你选择的照片和视频，用于识别高光片段并生成作品。</p>${btn("选择照片并继续","grant-permission","primary full")}`),
     "grant-permission":()=>{update({permissionGranted:true},false);closeModal();go(state.preferenceDone?"picker":"preferences")},
     "view-materials":()=>go("picker"),
-    "open-media":()=>{if(!state.selected.includes(id))state.selected.push(id);save();go("picker")},
+    "open-media":()=>{
+      if(!state.selected.includes(id))state.selected.push(id);
+      prepareSharedMediaTransition(target,id);
+      save();
+      go("picker");
+    },
     "toggle-media":()=>{state.selected.includes(id)?state.selected.splice(state.selected.indexOf(id),1):state.selected.push(id);save();render()},
     "media-filter":()=>update({mediaFilter:v}),
     "live-filter":()=>update({liveFilter:v}),
@@ -141,7 +158,7 @@ function runAction(a, target, v, id){
       const themes=[["system","跟随系统","devices"],["light","浅色","light_mode"],["dark","深色","dark_mode"]];
       modal(`<h2>外观</h2>${themes.map(([value,label,glyph])=>`<div class="list-item" data-action="theme" data-value="${value}">${icon(glyph)}<span>${label}</span>${state.theme===value?icon("check"):""}</div>`).join("")}`);
     },
-    "theme":()=>{update({theme:v},false);applyTheme();haptic(8);closeModal();render()},
+    "theme":()=>{update({theme:v},false);haptic(8);closeModal();applyThemeTransition(()=>render())},
     "begin-processing":()=>{state.videoLengthPref=Number($("#length-range")?.value||state.videoLengthPref);startProcessing()},
     "background-task":()=>{save();go("profile")},
     "cancel-processing":()=>modal(`<h2>取消当前任务？</h2><p class="muted">已完成的分析进度将不会保留。取消后将返回相册。</p><div class="actions">${btn("继续生成","close-modal","outline")}${btn("确认取消","confirm-cancel","primary")}</div>`,{dialog:true}),
@@ -277,7 +294,7 @@ document.addEventListener("keydown",e=>{
     if(reorderTimeline(fromId, toId)){
       render();
       const next=$(`.clip[data-clip="${fromId}"]`);
-      if(next){selectTimelineClip(next);next.focus({preventScroll:true})}
+      if(next){next.classList.add("just-dropped");selectTimelineClip(next);next.focus({preventScroll:true})}
     }
   }
 });
@@ -288,6 +305,10 @@ document.addEventListener("submit",e=>{
   state.chatMessages.push({me:true,text},{me:false,text:`好的，我会按照「${text}」调整这支视频的剪辑。`});
   save();render();
 });
+function updateWaveMixLevel(value){
+  const scale=.25+clamp(Number(value)||0,0,100)*.0075;
+  $(".wave")?.style.setProperty("--mix-scale",scale.toFixed(3));
+}
 document.addEventListener("input",e=>{
   if(e.target.type==="range") paintRange(e.target);
   if(e.target.id==="home-search-input"){
@@ -307,12 +328,14 @@ document.addEventListener("input",e=>{
   }
   if(e.target.id==="original-volume"){
     state.originalVolume=Number(e.target.value);
+    updateWaveMixLevel(e.target.value);
     const label=$("#original-volume-label");
     if(label) label.textContent=`${e.target.value}%`;
     saveSoon();
   }
   if(e.target.id==="music-volume"){
     state.musicVolume=Number(e.target.value);
+    updateWaveMixLevel(e.target.value);
     const label=$("#music-volume-label");
     if(label) label.textContent=`${e.target.value}%`;
     saveSoon();
@@ -320,8 +343,22 @@ document.addEventListener("input",e=>{
   if(e.target.id==="reminder-time"){state.reminderTime=e.target.value;saveSoon()}
 });
 let dragged;
-document.addEventListener("dragstart",e=>{const c=e.target.closest("[data-clip]");if(c){dragged=Number(c.dataset.clip);selectTimelineClip(c);c.classList.add("dragging")}});
-document.addEventListener("dragover",e=>{if(e.target.closest("[data-clip]"))e.preventDefault()});
+document.addEventListener("dragstart",e=>{
+  const c=e.target.closest("[data-clip]");
+  if(c){
+    dragged=Number(c.dataset.clip);
+    selectTimelineClip(c);
+    c.classList.add("dragging");
+    c.closest(".timeline")?.classList.add("is-reordering");
+  }
+});
+document.addEventListener("dragover",e=>{
+  const c=e.target.closest("[data-clip]");
+  if(!c)return;
+  e.preventDefault();
+  $$(".clip.drop-target",c.closest(".timeline")).forEach(clip=>clip.classList.remove("drop-target"));
+  if(Number(c.dataset.clip)!==dragged)c.classList.add("drop-target");
+});
 document.addEventListener("drop",e=>{
   const c=e.target.closest("[data-clip]");
   if(!c||!dragged)return;
@@ -332,9 +369,14 @@ document.addEventListener("drop",e=>{
   dragged=null;
   render();
   const next=$("#app .clip[data-clip='"+movedId+"']");
-  if(next){selectTimelineClip(next);next.focus({preventScroll:true})}
+  if(next){next.classList.add("just-dropped");selectTimelineClip(next);next.focus({preventScroll:true})}
 });
-document.addEventListener("dragend",()=>{$(".clip.dragging")?.classList.remove("dragging");dragged=null});
+document.addEventListener("dragend",()=>{
+  $(".clip.dragging")?.classList.remove("dragging");
+  $(".timeline.is-reordering")?.classList.remove("is-reordering");
+  $$(".clip.drop-target").forEach(clip=>clip.classList.remove("drop-target"));
+  dragged=null;
+});
 
 window.addEventListener("hashchange",render);
 window.addEventListener("popstate",()=>{
